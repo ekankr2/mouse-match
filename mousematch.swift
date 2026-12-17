@@ -85,9 +85,13 @@ func setSystemAcceleration(off: Bool) {
 // 이벤트의 델타 필드는 보고와 어긋날 때가 있어서(실측 20%), 원시 HID 보고를 직접 엔진에 넣는다.
 // 트랙패드는 건드리지 않도록 G102가 방금 보고했을 때만 변환.
 var lastMouseReport: UInt64 = 0
+// 시험용 스위치: MM_NOASSOC=1 (워프 뒤 재연결 호출 생략), MM_WARPHZ=250 (워프 빈도 제한)
+let noAssoc = ProcessInfo.processInfo.environment["MM_NOASSOC"] != nil
+let warpHz = Int(ProcessInfo.processInfo.environment["MM_WARPHZ"] ?? "") ?? 0
 var timebase = mach_timebase_info_data_t()
 mach_timebase_info(&timebase)
 let windowTicks = UInt64(100_000_000) * UInt64(timebase.denom) / UInt64(timebase.numer)
+let warpTicks = warpHz > 0 ? UInt64(1_000_000_000 / warpHz) * UInt64(timebase.denom) / UInt64(timebase.numer) : 0
 
 var repTS: UInt64 = 0, repX: Int64 = 0, repY: Int64 = 0
 var rawX: Int64 = 0, rawY: Int64 = 0, outX: Int64 = 0, outY: Int64 = 0
@@ -135,7 +139,21 @@ func clamp(_ p: CGPoint) -> CGPoint {
         .min { hypot($0.x - p.x, $0.y - p.y) < hypot($1.x - p.x, $1.y - p.y) } ?? p
 }
 
+// 커서 계산이 다른 앱에 밀리지 않게 화면 조작 등급으로
+pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0)
+setvbuf(stdout, nil, _IOLBF, 0)
+// 워프 뒤 마우스 입력을 잠깐 무시하는 기본 동작(0.25초) 끄기
+CGEventSource(stateID: .combinedSessionState)?.localEventsSuppressionInterval = 0
+
 var lastPos: CGPoint?
+var lastWarp: UInt64 = 0
+var warpPending = false
+func warp(_ p: CGPoint, _ now: UInt64) {
+    CGWarpMouseCursorPosition(p)
+    if !noAssoc { CGAssociateMouseAndMouseCursorPosition(1) }
+    lastWarp = now
+    warpPending = false
+}
 var lastEventTime: UInt64 = 0
 var tap: CFMachPort?
 
@@ -146,6 +164,7 @@ tap = CGEvent.tapCreate(
     callback: { _, type, event, _ in
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
+            print("\(Date()) 탭 꺼짐(\(type == .tapDisabledByTimeout ? "시간 초과" : "사용자 입력")) → 다시 켬")
             return Unmanaged.passUnretained(event)
         }
         guard mach_absolute_time() - lastMouseReport < windowTicks else {
@@ -159,16 +178,26 @@ tap = CGEvent.tapCreate(
         let now = mach_absolute_time()
         if now - lastEventTime > windowTicks { lastPos = nil }
         lastEventTime = now
-        let cur = CGEvent(source: nil)?.location ?? event.location
-        let base = lastPos ?? CGPoint(x: cur.x - CGFloat(rawX), y: cur.y - CGFloat(rawY))
+        var base = lastPos ?? .zero
+        if lastPos == nil {
+            let cur = CGEvent(source: nil)?.location ?? event.location
+            base = CGPoint(x: cur.x - CGFloat(rawX), y: cur.y - CGFloat(rawY))
+        }
         let out = (x: outX, y: outY)
         rawX = 0; rawY = 0; outX = 0; outY = 0
         let pos = clamp(CGPoint(x: base.x + CGFloat(out.x), y: base.y + CGFloat(out.y)))
         event.setIntegerValueField(.mouseEventDeltaX, value: out.x)
         event.setIntegerValueField(.mouseEventDeltaY, value: out.y)
         // event.location만 바꾸면 시스템의 실제 커서는 원시 이동량대로 따로 간다(실측). 실제 커서도 옮긴다.
-        CGWarpMouseCursorPosition(pos)
-        CGAssociateMouseAndMouseCursorPosition(1)
+        if warpTicks == 0 || now - lastWarp >= warpTicks {
+            warp(pos, now)
+        } else if !warpPending {
+            // 건너뛴 이벤트의 마지막 위치는 조금 뒤에 한 번 옮겨 준다
+            warpPending = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + .nanoseconds(1_000_000_000 / warpHz)) {
+                if warpPending, let p = lastPos { warp(p, mach_absolute_time()) }
+            }
+        }
         event.location = pos
         lastPos = pos
         return Unmanaged.passUnretained(event)
