@@ -1,7 +1,11 @@
 # mouse-match
 
+Get Windows mouse sensitivity on a Mac.
+
 A background program that makes a Logitech G102 on macOS feel the same as it does on Windows.
 It runs the Windows 11 "Enhance pointer precision" cursor math on every mouse report and moves the cursor accordingly.
+
+Works alongside Logitech G HUB. Keep G HUB running and set DPI and polling rate there as usual; mouse-match only replaces the macOS cursor acceleration.
 
 ## Settings
 
