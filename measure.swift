@@ -3,8 +3,8 @@ import Foundation
 import IOKit.hid
 
 // usage: swift measure.swift [seconds]
-// 마우스 원시 카운트(HID)와 커서가 실제로 움직인 pt를 동시에 세서 pt/count 비율을 낸다.
-// 윈도우 6/11 + 포인터 정확도 향상 끔 = 1.000
+// Counts raw mouse counts (HID) and the points the cursor actually moved at the same time, and reports the pt/count ratio.
+// Windows 6/11 with Enhance pointer precision off = 1.000
 
 let seconds = Double(CommandLine.arguments.dropFirst().first ?? "10") ?? 10
 let windowMs = 50.0
@@ -20,7 +20,7 @@ var prevLoc: CGPoint?
 var windows: [(raw: Double, pt: Double)] = []
 
 let mgr = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
-IOHIDManagerSetDeviceMatching(mgr, [kIOHIDVendorIDKey: 0x46D, kIOHIDProductIDKey: 0xC092] as CFDictionary) // G102만
+IOHIDManagerSetDeviceMatching(mgr, [kIOHIDVendorIDKey: 0x46D, kIOHIDProductIDKey: 0xC092] as CFDictionary) // G102 only
 IOHIDManagerRegisterInputValueCallback(mgr, { _, _, _, value in
     let el = IOHIDValueGetElement(value)
     guard IOHIDElementGetUsagePage(el) == UInt32(kHIDPage_GenericDesktop) else { return }
@@ -36,11 +36,11 @@ IOHIDManagerRegisterInputValueCallback(mgr, { _, _, _, value in
 }, nil)
 IOHIDManagerScheduleWithRunLoop(mgr, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
 if IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) != kIOHIDAccessTypeGranted {
-    print("입력 모니터링 권한 요청 중... (granted: \(IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)))")
+    print("Requesting Input Monitoring permission... (granted: \(IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)))")
 }
 let openResult = IOHIDManagerOpen(mgr, IOOptionBits(kIOHIDOptionsTypeNone))
 guard openResult == kIOReturnSuccess else {
-    print("HID 열기 실패 (\(String(openResult, radix: 16))). 시스템 설정 > 개인정보 보호 및 보안 > 입력 모니터링에서 이 터미널을 허용해야 함.")
+    print("Failed to open HID (\(String(openResult, radix: 16))). Allow this terminal in System Settings > Privacy & Security > Input Monitoring.")
     exit(1)
 }
 
@@ -62,7 +62,7 @@ guard let tap = CGEvent.tapCreate(
         return Unmanaged.passUnretained(event)
     }, userInfo: nil)
 else {
-    print("이벤트 탭 생성 실패. 입력 모니터링 권한 필요.")
+    print("Failed to create event tap. Input Monitoring permission required.")
     exit(1)
 }
 CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, tap, 0), .commonModes)
@@ -74,27 +74,27 @@ Timer.scheduledTimer(withTimeInterval: windowMs / 1000, repeats: true) { _ in
 }
 Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { _ in
     guard rawTotal > 200 else {
-        print("움직임 부족 (raw \(Int(rawTotal)) counts). 재는 동안 마우스를 계속 움직여야 함.")
+        print("Not enough movement (raw \(Int(rawTotal)) counts). Keep moving the mouse during the measurement.")
         exit(2)
     }
     print(String(format: "raw %.0f counts, cursor %.0f pt, ratio %.4f pt/count", rawTotal, ptTotal, ptTotal / rawTotal))
-    print(String(format: "화면의 진짜 커서 이동 %.0f pt / 이벤트에 적힌 위치 이동 %.0f pt / 이벤트 델타 합 %.0f pt", trueTotal, locTotal, ptTotal))
+    print(String(format: "real cursor moved %.0f pt / event positions moved %.0f pt / event delta total %.0f pt", trueTotal, locTotal, ptTotal))
     if CommandLine.arguments.count > 2 { try? dump.joined(separator: "\n").write(toFile: CommandLine.arguments[2], atomically: true, encoding: .utf8) }
-    if !mism.isEmpty { let bad = mism.filter { l in let a = l.components(separatedBy: " dloc=")[0].dropFirst(2), b = l.components(separatedBy: " dloc=")[1].components(separatedBy: " loc=")[0]; return a.replacingOccurrences(of: ",", with: ".0,").replacingOccurrences(of: ")", with: ".0)") != b }; print("불일치 \(bad.count)/\(mism.count)"); bad.prefix(25).forEach { print($0) } }
-    print("HID 보고 \(reports)회, 커서 이벤트 \(events)회")
+    if !mism.isEmpty { let bad = mism.filter { l in let a = l.components(separatedBy: " dloc=")[0].dropFirst(2), b = l.components(separatedBy: " dloc=")[1].components(separatedBy: " loc=")[0]; return a.replacingOccurrences(of: ",", with: ".0,").replacingOccurrences(of: ")", with: ".0)") != b }; print("mismatches \(bad.count)/\(mism.count)"); bad.prefix(25).forEach { print($0) } }
+    print("HID reports: \(reports), cursor events: \(events)")
     let peak = windows.map(\.raw).max() ?? 0
-    print(String(format: "최대 보고율 약 %.0f Hz", Double(reports) / (Double(windows.count) * windowMs / 1000)))
-    // 속도 구간별 비율이 같으면 가속 없음
+    print(String(format: "max report rate about %.0f Hz", Double(reports) / (Double(windows.count) * windowMs / 1000)))
+    // Same ratio in every speed band = no acceleration
     let sorted = windows.sorted { $0.raw < $1.raw }
     let n = sorted.count / 3
     if n > 0 {
-        for (name, part) in [("느림", sorted[..<n]), ("중간", sorted[n ..< 2 * n]), ("빠름", sorted[(2 * n)...])] {
+        for (name, part) in [("slow", sorted[..<n]), ("medium", sorted[n ..< 2 * n]), ("fast", sorted[(2 * n)...])] {
             let r = part.reduce(0) { $0 + $1.raw }, p = part.reduce(0) { $0 + $1.pt }
-            print(String(format: "  %@ (평균 %.0f counts/s): %.4f", name, r / Double(part.count) / (windowMs / 1000), p / r))
+            print(String(format: "  %@ (avg %.0f counts/s): %.4f", name, r / Double(part.count) / (windowMs / 1000), p / r))
         }
     }
     _ = peak
     exit(0)
 }
-print("\(Int(seconds))초 동안 마우스를 느리게·빠르게 섞어서 움직이기")
+print("Move the mouse for \(Int(seconds)) seconds, mixing slow and fast")
 RunLoop.main.run()

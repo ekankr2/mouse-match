@@ -2,14 +2,14 @@ import AppKit
 import CoreGraphics
 import IOKit.hid
 
-// 윈도우 "포인터 정확도 향상" 커서 연산을 맥 G102에 그대로 적용.
-// 알고리즘 출처: github.com/junaga/windows-pointer-linux (win32kbase.sys 감사 기록, BSD-3)
-//   mousematch            상주 실행
-//   mousematch --test 20  20초만 돌고 원래대로 (커서가 이상해져도 저절로 풀림)
-//   mousematch --replay   stdin "dx dy" 줄을 엔진에 넣어 결과만 출력 (검증용)
+// Applies the Windows "Enhance pointer precision" cursor math to a G102 on macOS.
+// Algorithm: github.com/junaga/windows-pointer-linux (win32kbase.sys audit notes, BSD-3)
+//   mousematch            run in the background
+//   mousematch --test 20  run for 20 s, then revert (recovers by itself if the cursor misbehaves)
+//   mousematch --replay   feed "dx dy" lines from stdin to the engine and print the output (for verification)
 
-let pointerSpeed: Int64 = 10 // 윈도우 포인터 속도 n/20
-let displayDpi: Int64 = 120 // 윈도우 화면 배율 100%=96, 125%=120, 150%=144
+let pointerSpeed: Int64 = 10 // Windows pointer speed n/20
+let displayDpi: Int64 = 120 // Windows display scaling 100%=96, 125%=120, 150%=144
 let vendorID = 0x46D, productID = 0xC092 // G102
 let deviceMatch = "{\"VendorID\":\(vendorID),\"ProductID\":\(productID)}"
 
@@ -68,11 +68,11 @@ if args.contains("--replay") {
 let axOK = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
 let hidOK = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
 guard axOK, hidOK else {
-    print("권한 필요: 손쉬운 사용 \(axOK), 입력 모니터링 \(hidOK)")
+    print("Permissions required: Accessibility \(axOK), Input Monitoring \(hidOK)")
     exit(1)
 }
 
-// macOS 자체 가속을 끄면 이벤트 델타 = 마우스 원시 카운트 (실측 1.000)
+// With macOS acceleration off, event delta = raw mouse counts (measured: 1.000)
 func setSystemAcceleration(off: Bool) {
     let p = Process()
     p.executableURL = URL(fileURLWithPath: "/usr/bin/hidutil")
@@ -82,10 +82,10 @@ func setSystemAcceleration(off: Bool) {
     p.waitUntilExit()
 }
 
-// 이벤트의 델타 필드는 보고와 어긋날 때가 있어서(실측 20%), 원시 HID 보고를 직접 엔진에 넣는다.
-// 트랙패드는 건드리지 않도록 G102가 방금 보고했을 때만 변환.
+// Event delta fields sometimes disagree with the reports (measured: 20%), so raw HID reports go straight into the engine.
+// Convert only when the G102 has just reported, so the trackpad is left alone.
 var lastMouseReport: UInt64 = 0
-// 시험용 스위치: MM_NOASSOC=1 (워프 뒤 재연결 호출 생략), MM_WARPHZ=250 (워프 빈도 제한)
+// Experiment switches: MM_NOASSOC=1 (skip the re-associate call after a warp), MM_WARPHZ=250 (cap the warp rate)
 let noAssoc = ProcessInfo.processInfo.environment["MM_NOASSOC"] != nil
 let warpHz = Int(ProcessInfo.processInfo.environment["MM_WARPHZ"] ?? "") ?? 0
 var timebase = mach_timebase_info_data_t()
@@ -119,7 +119,7 @@ IOHIDManagerRegisterDeviceMatchingCallback(hid, { _, _, _, _ in
 }, nil)
 IOHIDManagerScheduleWithRunLoop(hid, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
 guard IOHIDManagerOpen(hid, IOOptionBits(kIOHIDOptionsTypeNone)) == kIOReturnSuccess else {
-    print("입력 모니터링 권한 필요")
+    print("Input Monitoring permission required")
     exit(1)
 }
 
@@ -139,10 +139,10 @@ func clamp(_ p: CGPoint) -> CGPoint {
         .min { hypot($0.x - p.x, $0.y - p.y) < hypot($1.x - p.x, $1.y - p.y) } ?? p
 }
 
-// 커서 계산이 다른 앱에 밀리지 않게 화면 조작 등급으로
+// User-interactive QoS so other apps cannot starve the cursor math
 pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0)
 setvbuf(stdout, nil, _IOLBF, 0)
-// 워프 뒤 마우스 입력을 잠깐 무시하는 기본 동작(0.25초) 끄기
+// Turn off the default behavior of ignoring mouse input briefly (0.25 s) after a warp
 CGEventSource(stateID: .combinedSessionState)?.localEventsSuppressionInterval = 0
 
 var lastPos: CGPoint?
@@ -164,7 +164,7 @@ tap = CGEvent.tapCreate(
     callback: { _, type, event, _ in
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
-            print("\(Date()) 탭 꺼짐(\(type == .tapDisabledByTimeout ? "시간 초과" : "사용자 입력")) → 다시 켬")
+            print("\(Date()) event tap disabled (\(type == .tapDisabledByTimeout ? "timeout" : "user input")), re-enabled")
             return Unmanaged.passUnretained(event)
         }
         guard mach_absolute_time() - lastMouseReport < windowTicks else {
@@ -173,8 +173,8 @@ tap = CGEvent.tapCreate(
             return Unmanaged.passUnretained(event)
         }
         flushReport()
-        // 시스템이 이벤트에 적어 준 위치는 워프 전에 미리 계산된 것이 섞여 있어 믿을 수 없다(실측 30% 어긋남).
-        // 움직이는 동안은 직접 들고 있는 위치만 쓰고, 쉬었다 다시 움직일 때만 진짜 커서에서 다시 잡는다.
+        // The position the system writes into the event is unreliable: some were computed before the warp (measured: 30% off).
+        // While moving, use only our own tracked position; re-read the real cursor only when movement resumes after a pause.
         let now = mach_absolute_time()
         if now - lastEventTime > windowTicks { lastPos = nil }
         lastEventTime = now
@@ -188,11 +188,11 @@ tap = CGEvent.tapCreate(
         let pos = clamp(CGPoint(x: base.x + CGFloat(out.x), y: base.y + CGFloat(out.y)))
         event.setIntegerValueField(.mouseEventDeltaX, value: out.x)
         event.setIntegerValueField(.mouseEventDeltaY, value: out.y)
-        // event.location만 바꾸면 시스템의 실제 커서는 원시 이동량대로 따로 간다(실측). 실제 커서도 옮긴다.
+        // Changing only event.location leaves the real cursor moving separately by the raw amount (measured), so move it too.
         if warpTicks == 0 || now - lastWarp >= warpTicks {
             warp(pos, now)
         } else if !warpPending {
-            // 건너뛴 이벤트의 마지막 위치는 조금 뒤에 한 번 옮겨 준다
+            // Apply the last position of the skipped events once, slightly later
             warpPending = true
             DispatchQueue.main.asyncAfter(deadline: .now() + .nanoseconds(1_000_000_000 / warpHz)) {
                 if warpPending, let p = lastPos { warp(p, mach_absolute_time()) }
@@ -203,7 +203,7 @@ tap = CGEvent.tapCreate(
         return Unmanaged.passUnretained(event)
     }, userInfo: nil)
 guard let tap else {
-    print("손쉬운 사용 권한 필요")
+    print("Accessibility permission required")
     exit(1)
 }
 CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, tap, 0), .commonModes)

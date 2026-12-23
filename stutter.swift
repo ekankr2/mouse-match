@@ -3,7 +3,7 @@ import Foundation
 import IOKit.hid
 
 // usage: stutter [seconds]
-// G102는 계속 보고하는데 커서 이벤트가 끊긴 구간(버벅임)을 찾아 기록한다.
+// Finds and logs stutters: stretches where the G102 keeps reporting but cursor events stop.
 
 let seconds = Double(CommandLine.arguments.dropFirst().first ?? "600") ?? 600
 let gapMs = 15.0
@@ -37,7 +37,7 @@ IOHIDManagerRegisterInputValueCallback(mgr, { _, _, _, value in
 }, nil)
 IOHIDManagerScheduleWithRunLoop(mgr, CFRunLoopGetMain(), CFRunLoopMode.commonModes.rawValue)
 guard IOHIDManagerOpen(mgr, IOOptionBits(kIOHIDOptionsTypeNone)) == kIOReturnSuccess else {
-    print("입력 모니터링 권한 필요")
+    print("Input Monitoring permission required")
     exit(1)
 }
 
@@ -47,8 +47,8 @@ guard let tap = CGEvent.tapCreate(
     tap: .cgSessionEventTap, place: .headInsertEventTap, options: .listenOnly, eventsOfInterest: mask,
     callback: { _, _, event, _ in
         let now = mach_absolute_time()
-        // event.timestamp = 시스템이 이벤트를 만든 시각(ns). 그 간격이 벌어지면 시스템 쪽 끊김,
-        // 만든 시각과 여기 도착한 시각이 벌어지면 전달(가로채기 프로그램) 쪽 지연.
+        // event.timestamp = when the system created the event (ns). A wide gap between those means the system stalled;
+        // a wide gap between creation and arrival here means delivery (an intercepting program) is slow.
         let ts = Double(event.timestamp) / 1e6
         let made = lastTS == 0 ? 0 : ts - lastTS
         let delay = ms(now) - ts
@@ -58,7 +58,7 @@ guard let tap = CGEvent.tapCreate(
             gaps += 1
             gapSizes.append(max(made, delay))
             let jump = prevTrue.map { "(\(Int(cur.x - $0.x)),\(Int(cur.y - $0.y)))" } ?? "-"
-            print("\(fmt.string(from: Date())) 생성 간격 \(Int(made))ms | 전달 지연 \(Int(delay))ms | 그동안 보고 \(reportsSinceEvent)회 \(rawSinceEvent)counts | 커서 점프 \(jump)")
+            print("\(fmt.string(from: Date())) event gap \(Int(made))ms | delivery delay \(Int(delay))ms | reports meanwhile \(reportsSinceEvent), \(rawSinceEvent) counts | cursor jump \(jump)")
         }
         lastEvent = now
         reportsSinceEvent = 0
@@ -68,14 +68,14 @@ guard let tap = CGEvent.tapCreate(
         return Unmanaged.passUnretained(event)
     }, userInfo: nil)
 else {
-    print("이벤트 탭 생성 실패")
+    print("Failed to create event tap")
     exit(1)
 }
 CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, tap, 0), .commonModes)
 
 Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { _ in
-    print("끝: 보고 \(totalReports)회, 이벤트 \(totalEvents)회, 끊김 \(gaps)회, 최대 \(Int(gapSizes.max() ?? 0))ms")
+    print("Done: \(totalReports) reports, \(totalEvents) events, \(gaps) gaps, longest \(Int(gapSizes.max() ?? 0))ms")
     exit(0)
 }
-print("\(fmt.string(from: Date())) 감시 시작 (\(Int(seconds))초)")
+print("\(fmt.string(from: Date())) monitoring started (\(Int(seconds)) s)")
 RunLoop.main.run()
