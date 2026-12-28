@@ -143,8 +143,8 @@ const logo = (name: string) => logos[`../coins/${name}.svg`].default.src;
         <div class="coin">
           <b class="logos">{w.networks.map((n) => <span><img src={logo(n)} alt="" width="26" height="26" loading="lazy" />{t.tip[n]}</span>)}</b>
           <div class="logos">
-            <span><img src={logo("usdc")} alt="" width="20" height="20" loading="lazy" />USDC</span>
-            <span><img src={logo("usdt")} alt="" width="20" height="20" loading="lazy" />USDT</span>
+            {w.usdc && <span><img src={logo("usdc")} alt="" width="20" height="20" loading="lazy" />USDC</span>}
+            <span><img src={logo("usdt")} alt="" width="20" height="20" loading="lazy" />{w.usdc ? "USDT" : t.tip.usdtOnly}</span>
           </div>
           <code>{w.address}</code>
           <button type="button" value={w.address}>{t.tip.copy}</button>
