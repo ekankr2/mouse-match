@@ -64,9 +64,16 @@ final class Panel: NSViewController {
         stack.alignment = .leading
         stack.spacing = 12
         stack.setCustomSpacing(4, after: stack.arrangedSubviews[2])
-        stack.edgeInsets = NSEdgeInsets(top: 16, left: 18, bottom: 16, right: 18)
         for v in stack.arrangedSubviews { v.widthAnchor.constraint(equalToConstant: 284).isActive = true }
-        view = stack
+        view = NSView()
+        view.addSubview(stack)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            stack.topAnchor.constraint(equalTo: view.topAnchor, constant: 16),
+            stack.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -16),
+            stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 18),
+            stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -18),
+        ])
         show()
     }
 

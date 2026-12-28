@@ -1,0 +1,319 @@
+---
+import { Image } from "astro:assets";
+import shotKo from "../assets/app-ko.png";
+import shotEn from "../assets/app-en.png";
+import shotZh from "../assets/app-zh.png";
+import { BASE, DOWNLOAD, HOST, LANGS, REPO, sentences, SITE, SIZE, VERSION, type ko } from "../text";
+
+const { t } = Astro.props as { t: typeof ko };
+const shot = t.lang === "ko" ? shotKo : t.lang === "en" ? shotEn : shotZh;
+const lines = (a: string) => a.split("\n");
+const DOTS = [[14, 30, 0], [82, 27, 1], [88, 70, 0], [12, 78, 1], [62, 38, 1]];
+const ARROW = "M0 0V17L4 13.3L6.5 19L9.6 17.6L7.1 12H12.5Z";
+const url = SITE + t.path;
+const ld = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${SITE}/#app`,
+      name: "MouseMatch",
+      description: t.description,
+      url,
+      image: `${SITE}/og.png`,
+      screenshot: HOST + shot.src,
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "macOS 13 or later",
+      softwareVersion: VERSION,
+      fileSize: SIZE,
+      downloadUrl: DOWNLOAD,
+      releaseNotes: `${REPO}/releases`,
+      isAccessibleForFree: true,
+      inLanguage: ["ko", "en", "zh-CN"],
+      offers: { "@type": "Offer", price: 0, priceCurrency: "KRW" },
+      sameAs: [REPO],
+      publisher: { "@type": "Organization", name: "이케이랩", alternateName: "EKLAB", url: "https://eklab.kr" },
+    },
+    {
+      "@type": "FAQPage",
+      inLanguage: t.lang,
+      mainEntity: t.faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: sentences(a) } })),
+    },
+  ],
+};
+---
+<!doctype html>
+<html lang={t.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{t.title}</title>
+    <meta name="description" content={t.description} />
+    <link rel="canonical" href={url} />
+    {LANGS.map((l) => <link rel="alternate" hreflang={l.lang} href={SITE + l.path} />)}
+    <link rel="alternate" hreflang="x-default" href={`${SITE}/en/`} />
+    <link rel="icon" href={`${BASE}/favicon.svg`} type="image/svg+xml" />
+    <meta name="theme-color" content="#FFD21F" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MouseMatch" />
+    <meta property="og:title" content={t.title} />
+    <meta property="og:description" content={t.description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={`${SITE}/og.png`} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    {t.lang !== "zh-CN" && <link rel="preload" href={`${BASE}/fonts/asta.woff2`} as="font" type="font/woff2" crossorigin />}
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(ld)} />
+  </head>
+  <body>
+    <div class="top">
+      <header>
+        <a class="brand" href={BASE + t.path}>MouseMatch</a>
+        <nav aria-label="Language">
+          {LANGS.map((l) => <a href={BASE + l.path} lang={l.lang} hreflang={l.lang} aria-current={l.lang === t.lang ? "page" : undefined}>{l.label}</a>)}
+        </nav>
+      </header>
+      <main class="hero">
+        <div class="say">
+          <h1>{t.h1.map((l) => <span>{l} </span>)}</h1>
+          <p class="lead">{t.lead.map((l) => <span>{l} </span>)}</p>
+          <a class="get" href={DOWNLOAD}>{t.download}</a>
+          <button class="get" type="button" id="share" data-copied={t.copied} hidden>{t.share}</button>
+          <p class="facts" id="facts" data-phone={t.shareNote}>{t.facts}</p>
+        </div>
+        <div class="demo">
+          <div class="pad" id="pad" data-mode="win" role="group" aria-label={t.pad}>
+            <div class="modes" id="modes" hidden>
+              <button type="button" value="mac" aria-pressed="false">{t.mac}</button>
+              <button type="button" value="win" aria-pressed="true">{t.win}</button>
+            </div>
+            {DOTS.map(([x, y, small]) => <button type="button" class:list={["dot", { small }]} style={`left:${x}%;top:${y}%`} tabindex="-1" aria-hidden="true"></button>)}
+            <svg class="art" viewBox="-2 -2 27 28" aria-hidden="true" stroke-width="1.3" stroke-linejoin="round"><path d={ARROW} fill="#000" stroke="#fff" /><path transform="translate(8 5)" d={ARROW} fill="#fff" stroke="#000" /></svg>
+            <button class="get" type="button" id="go" hidden>{t.go}</button>
+            <svg class="cursor" id="cursor" viewBox="-1 -1 15 21" aria-hidden="true" stroke-width="1.2" stroke-linejoin="round" hidden><path d={ARROW} /></svg>
+          </div>
+          <p class="keys" id="note" data-chrome={t.onlyChrome}>{t.onlyMac}</p>
+          <div id="controls" hidden>
+            <p class="keys">{t.keys}</p>
+            <form class="knobs" id="knobs" autocomplete="off">
+              <label>{t.speed}<input type="range" name="speed" min="1" max="20" value="10" /><output id="shown">10</output></label>
+              <label><input type="checkbox" name="precision" checked />{t.precision}</label>
+              <label>{t.scale}<select name="scale">{[100, 125, 150, 175, 200, 225, 250, 300].map((s) => <option value={s}>{s}%</option>)}</select></label>
+            </form>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <section class="why">
+      <h2>{t.whyTitle}</h2>
+      {t.why.map(([q, a]) => <div class="qa"><h3>{q}</h3><p>{lines(a).map((l) => <span>{l} </span>)}</p></div>)}
+    </section>
+
+    <section class="steps">
+      <h2>{t.stepsTitle}</h2>
+      <ol>{t.steps.map(([h, p]) => <li><h3>{h}</h3><p>{lines(p).map((l) => <span>{l} </span>)}</p></li>)}</ol>
+      <Image src={shot} alt={t.shotAlt} width={shot.width} />
+    </section>
+
+    <section class="faq">
+      <h2>{t.faqTitle}</h2>
+      {t.faq.map(([q, a]) => <div class="qa"><h3>{q}</h3><p>{lines(a).map((l) => <span>{l} </span>)}</p></div>)}
+    </section>
+
+    <footer>
+      <a class="get" href={DOWNLOAD}>{t.download}</a>
+      <nav><a href={REPO}>{t.source}</a><a href={`${REPO}/releases`}>{t.notes}</a><a href={`${REPO}/issues`}>{t.issue}</a><a href={`/software/mylight${t.path}`}>{t.other}</a><a href="https://eklab.kr">{t.maker}</a></nav>
+      <p>{t.footer}</p>
+    </footer>
+
+    <script>
+      import { engine } from "../engine";
+
+      const $ = <T extends Element>(s: string) => document.querySelector(s) as T;
+      const mac = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints === 0;
+
+      if (!mac) {
+        const b = $<HTMLButtonElement>("#share");
+        const facts = $<HTMLElement>("#facts");
+        $<HTMLElement>(".say a.get").hidden = true;
+        b.hidden = false;
+        facts.textContent = facts.dataset.phone!;
+        b.addEventListener("click", async () => {
+          const url = location.origin + location.pathname;
+          if (navigator.share) await navigator.share({ title: document.title, url }).catch(() => {});
+          else await navigator.clipboard.writeText(url).then(() => (b.textContent = b.dataset.copied!));
+        });
+      }
+
+      // 가속을 거치지 않은 신호(unadjustedMovement)는 크롬 계열만 준다. 맥 쪽은 가속을 거친 실제 움직임을 그대로 쓴다.
+      const pad = $<HTMLElement>("#pad");
+      const note = $<HTMLElement>("#note");
+      const go = $<HTMLButtonElement>("#go");
+      const cursor = $<SVGElement>("#cursor");
+      const knobs = $<HTMLFormElement>("#knobs");
+      const field = (n: string) => knobs.elements.namedItem(n) as HTMLInputElement;
+      let mode = "win", x = 0, y = 0, run = engine(10, true, 100);
+
+      const setup = () => {
+        $<HTMLElement>("#shown").textContent = field("speed").value;
+        field("scale").disabled = !field("precision").checked;
+        run = engine(+field("speed").value, field("precision").checked, +field("scale").value);
+      };
+      const lock = () => (pad.requestPointerLock as (o: object) => Promise<void>).call(pad, { unadjustedMovement: mode === "win" });
+      const locked = () => document.pointerLockElement === pad;
+      const pick = async (m: string) => {
+        mode = pad.dataset.mode = m;
+        document.querySelectorAll<HTMLButtonElement>("#modes button").forEach((b) => b.setAttribute("aria-pressed", String(b.value === m)));
+        setup();
+        if (locked()) await lock();
+      };
+      const draw = () => {
+        x = Math.min(Math.max(x, 0), pad.clientWidth - 1);
+        y = Math.min(Math.max(y, 0), pad.clientHeight - 1);
+        cursor.style.transform = `translate(${x}px, ${y}px)`;
+      };
+
+      if (mac && "userAgentData" in navigator) {
+        note.hidden = true;
+        for (const id of ["#modes", "#controls", "#go"]) $<HTMLElement>(id).hidden = false;
+        const near = [...field("scale").querySelectorAll("option")].map((o) => +o.value).sort((a, b) => Math.abs(a - devicePixelRatio * 100) - Math.abs(b - devicePixelRatio * 100))[0];
+        field("scale").value = String(near);
+        setup();
+        knobs.addEventListener("input", setup);
+        $("#modes").addEventListener("click", (e) => { const b = (e.target as Element).closest("button"); if (b) pick(b.value); });
+        go.addEventListener("click", (e) => {
+          const r = pad.getBoundingClientRect();
+          x = e.detail ? e.clientX - r.left : r.width / 2;
+          y = e.detail ? e.clientY - r.top : r.height / 2;
+          lock().catch(() => { note.textContent = note.dataset.chrome!; note.hidden = false; go.hidden = true; });
+        });
+        document.addEventListener("pointerlockchange", () => {
+          pad.classList.toggle("live", locked());
+          cursor.toggleAttribute("hidden", !locked());
+          draw();
+        });
+        pad.addEventListener("onpointerrawupdate" in window ? "pointerrawupdate" : "pointermove", (e) => {
+          if (!locked()) return;
+          const p = e as PointerEvent, all = p.getCoalescedEvents();
+          for (const m of all.length ? all : [p]) {
+            const [dx, dy] = mode === "win" ? run(m.movementX, m.movementY).map((v) => v / devicePixelRatio) : [m.movementX, m.movementY];
+            x += dx;
+            y += dy;
+          }
+          draw();
+        });
+        pad.addEventListener("mousedown", () => {
+          if (!locked()) return;
+          const r = pad.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + pad.clientLeft + x, r.top + pad.clientTop + y)?.closest<HTMLButtonElement>("button");
+          if (hit?.classList.contains("dot")) {
+            hit.style.left = `${8 + Math.random() * 84}%`;
+            hit.style.top = `${22 + Math.random() * 70}%`;
+          } else if (hit) pick(hit.value);
+        });
+        addEventListener("keydown", (e) => {
+          if (!locked() || e.code !== "Space") return;
+          e.preventDefault();
+          pick(mode === "win" ? "mac" : "win");
+        });
+      } else if (mac) note.textContent = note.dataset.chrome!;
+    </script>
+    <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "754c8172d93c4066a62000ed913aeaac"}'></script>
+  </body>
+</html>
+
+<style is:global>
+  @font-face { font-family: Asta; src: url(/software/mouse-match/fonts/asta.woff2) format("woff2"); font-weight: 400 800; font-display: swap; }
+  *, *::before, *::after { box-sizing: border-box; }
+  * { margin: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { font: 400 18px/1.7 Asta, "Malgun Gothic", sans-serif; color: #000; background: #fff; word-break: keep-all; overflow-wrap: anywhere; }
+  :lang(zh-CN) body, html:lang(zh-CN) body { font-family: "Microsoft YaHei UI", "PingFang SC", sans-serif; word-break: normal; }
+  a { color: inherit; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  .hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  fieldset { border: 0; padding: 0; min-width: 0; }
+  ul, ol { list-style: none; padding: 0; }
+
+  header, .hero, section, footer { width: min(100% - 40px, 1280px); margin-inline: auto; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-block: 22px; }
+  .brand { font-weight: 800; font-size: 24px; letter-spacing: -.02em; text-decoration: none; }
+  header nav { display: flex; gap: 18px; font-size: 16px; }
+  header nav a { text-decoration: none; padding-block: 8px; }
+  header nav a[aria-current] { font-weight: 700; text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 2px; }
+
+  .top { background: #FFD21F; }
+  .hero { display: grid; gap: 36px; padding-block: 28px 56px; }
+  h1 { font-size: clamp(40px, 5.2vw, 76px); font-weight: 800; line-height: 1.14; letter-spacing: -.045em; }
+  h1 span, .lead span { display: block; text-wrap: balance; }
+  .steps p span { display: block; }
+  .facts, .steps p span, h3, .qa span, footer p { text-wrap: balance; }
+  .qa span { text-wrap: pretty; }
+  .lead { font-size: clamp(18px, 1.6vw, 22px); line-height: 1.6; margin-top: 26px; }
+  .get { display: inline-block; margin-top: 34px; padding: 19px 38px; border: 0; background: #000; color: #fff; font: inherit; font-size: 21px; line-height: 1.3; font-weight: 700; text-decoration: none; cursor: pointer; }
+  .get:hover { text-decoration: underline; text-underline-offset: 5px; }
+  .facts { margin-top: 14px; font-size: 16px; }
+
+  .pad { position: relative; aspect-ratio: 4 / 3; background: #fff; border: 3px solid #000; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  .modes { position: absolute; inset: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; z-index: 1; border-bottom: 3px solid #000; }
+  .modes button { padding: 13px 0; border: 0; border-radius: 0; background: #fff; color: #000; font: inherit; font-size: 20px; line-height: 1.4; cursor: pointer; }
+  .modes button + button { border-left: 3px solid #000; }
+  .modes [aria-pressed=true] { background: #000; color: #fff; font-weight: 700; }
+  .modes :focus-visible { outline-offset: -8px; }
+  .dot { position: absolute; width: 34px; height: 34px; margin: -17px; padding: 0; border: 0; border-radius: 50%; background: #FFD21F; box-shadow: 0 0 0 3px #000; }
+  .dot.small { width: 14px; height: 14px; margin: -7px; }
+  .art { position: absolute; left: 50%; top: 46%; width: 30%; translate: -50% -50%; }
+  .pad .get { position: absolute; left: 50%; bottom: 9%; margin: 0; translate: -50% 0; width: max-content; max-width: 88%; }
+  .cursor { position: absolute; left: 0; top: 0; width: 15px; height: 23px; overflow: visible; pointer-events: none; z-index: 2; }
+  .cursor path { fill: #fff; stroke: #000; }
+  [data-mode=mac] .cursor path { fill: #000; stroke: #fff; }
+  .live .art, .live .get { visibility: hidden; }
+  .live .dot { cursor: none; }
+  .keys { margin-top: 12px; font-size: 16px; text-wrap: balance; }
+  .knobs { display: grid; gap: 14px 32px; margin-top: 18px; }
+  .knobs label { display: flex; align-items: center; gap: 12px; }
+  .knobs input, .knobs select { accent-color: #000; font: inherit; color: #000; margin: 0; }
+  .knobs [type=range] { flex: 1; min-width: 0; height: 28px; }
+  .knobs output { font-weight: 800; font-size: 22px; min-width: 1.3em; text-align: right; }
+  .knobs [type=checkbox] { width: 22px; height: 22px; }
+  .knobs select { padding: 6px 10px; border: 2px solid #000; border-radius: 0; background: #fff; }
+  @media (min-width: 600px) { .knobs { grid-template-columns: auto auto; justify-content: space-between; } .knobs label:first-child { grid-column: 1 / -1; } }
+
+  section { padding-top: clamp(88px, 10vw, 150px); }
+  h2 { font-size: clamp(34px, 4.2vw, 58px); font-weight: 800; line-height: 1.2; letter-spacing: -.04em; }
+  h3 { font-size: 22px; font-weight: 700; line-height: 1.45; letter-spacing: -.02em; }
+
+  .steps { display: grid; gap: 34px 72px; align-items: start; }
+  .steps ol { counter-reset: s; display: grid; gap: 34px; }
+  .steps li { counter-increment: s; position: relative; padding-left: 52px; }
+  .steps li::before { content: counter(s); position: absolute; left: 0; top: -9px; font-size: 38px; line-height: 1.3; font-weight: 800; }
+  .steps li p { margin-top: 6px; }
+  .steps img { width: 100%; max-width: 482px; height: auto; border: 3px solid #000; }
+
+  .why h2, .faq h2 { margin-bottom: 18px; }
+  .qa { display: grid; gap: 8px 48px; padding-block: 28px; }
+  .qa p { max-width: 42em; }
+  .qa span { display: block; }
+  .qa span + span { margin-top: 4px; }
+
+  footer { padding-block: clamp(88px, 10vw, 140px) 56px; }
+  footer .get { margin-top: 0; }
+  footer nav { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 44px; }
+  footer nav a { text-underline-offset: 5px; }
+  footer p { margin-top: 18px; color: #555; font-size: 16px; }
+
+  @media (min-width: 900px) {
+    .hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr); gap: 64px; align-items: center; padding-block: 24px 72px; }
+    .qa { grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); }
+    .steps { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+    .steps h2 { grid-column: 1 / -1; }
+  }
+  @media (max-width: 480px) {
+    .get { display: block; width: 100%; text-align: center; }
+    footer .get { width: 100%; }
+    header nav { gap: 13px; }
+  }
+</style>

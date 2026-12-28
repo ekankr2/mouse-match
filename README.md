@@ -2,6 +2,8 @@
 
 Your Mac mouse, moving exactly like it does on Windows.
 
+**[Download and try it in your browser](https://eklab.kr/software/mouse-match/en/)** ([한국어](https://eklab.kr/software/mouse-match/), [中文](https://eklab.kr/software/mouse-match/zh/))
+
 macOS and Windows turn the same hand movement into different cursor movement. MouseMatch runs the Windows math on every report your mouse sends, so the cursor goes where it would go on Windows. Pick the values you use there: pointer speed, *Enhance pointer precision*, and display scale.
 
 - **Any mouse.** USB or Bluetooth, any DPI, any polling rate. Set the same DPI and polling rate as on Windows, for example in G HUB, which can stay open.

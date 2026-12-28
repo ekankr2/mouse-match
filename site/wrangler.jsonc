@@ -1,0 +1,11 @@
+{
+  "name": "mouse-match",
+  "account_id": "018cfb916b64f1052586594f57a8d3d5",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "assets": { "directory": "./dist", "html_handling": "force-trailing-slash", "not_found_handling": "404-page" },
+  "routes": [
+    { "pattern": "eklab.kr/software/mouse-match", "zone_name": "eklab.kr" },
+    { "pattern": "eklab.kr/software/mouse-match/*", "zone_name": "eklab.kr" }
+  ]
+}
