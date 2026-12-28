@@ -65,7 +65,7 @@ export const ko = {
   notes: "버전별 변경 내용",
   footer: `MouseMatch ${VERSION}, 애플 및 마이크로소프트와 관계없는 개인 제작 앱입니다`,
   other: "윈도우 PC 조명 앱 MyLight",
-  tip: { title: "커피 한 잔 후원하기", note: "금액은 얼마든 괜찮고, 후원하지 않으셔도 모든 기능이 무료입니다", ethereum: "이더리움", arbitrum: "아비트럼", polygon: "폴리곤", solana: "솔라나", tron: "트론", usdtOnly: "USDT만", copy: "주소 복사", copied: "복사했습니다", close: "닫기" },
+  tip: { title: "후원하기", note: "금액은 얼마든 괜찮고, 후원하지 않으셔도 모든 기능이 무료입니다", ethereum: "이더리움", arbitrum: "아비트럼", polygon: "폴리곤", solana: "솔라나", tron: "트론", usdtOnly: "USDT만", copy: "주소 복사", copied: "복사했습니다", close: "닫기" },
   maker: "만든 곳 이케이랩",
 };
 
