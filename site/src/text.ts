@@ -6,6 +6,13 @@ export const DOWNLOAD = `${REPO}/releases/latest/download/MouseMatch.zip`;
 export const SIZE = "230KB";
 export const VERSION = "1.0.0";
 
+/** 후원 주소. 고치면 두 저장소(mylight, mouse-match)를 같이 고친다. */
+export const WALLETS = {
+  evm: "0x6295DEba7D255513Fa28f8F0dd350E600F55c3C0",
+  solana: "55Tk1JmNYnGHuEzFP7jrqfYFGxyEFeWLpBENpVy4kPwK",
+  tron: "TRzno2fYr7N6p4DB548FcPPiA15gwrh4RN",
+};
+
 export const ko = {
   lang: "ko",
   path: "/",
@@ -58,6 +65,7 @@ export const ko = {
   notes: "버전별 변경 내용",
   footer: `MouseMatch ${VERSION}, 애플 및 마이크로소프트와 관계없는 개인 제작 앱입니다`,
   other: "윈도우 PC 조명 앱 MyLight",
+  tip: { title: "커피 한 잔 후원하기", note: "금액은 얼마든 괜찮고, 후원하지 않으셔도 모든 기능이 무료입니다", evm: "이더리움, 아비트럼, 폴리곤", solana: "솔라나", tron: "트론 (USDT)", copy: "주소 복사", copied: "복사했습니다" },
   maker: "만든 곳 이케이랩",
 };
 
@@ -113,6 +121,7 @@ export const en: typeof ko = {
   notes: "Release notes",
   footer: `MouseMatch ${VERSION}. Not affiliated with Apple or Microsoft`,
   other: "MyLight, PC lighting for Windows",
+  tip: { title: "Buy me a coffee", note: "Any amount is welcome. Everything stays free either way", evm: "Ethereum, Arbitrum, Polygon", solana: "Solana", tron: "Tron (USDT)", copy: "Copy address", copied: "Copied" },
   maker: "Made by EKLAB",
 };
 
@@ -168,6 +177,7 @@ export const zh: typeof ko = {
   notes: "更新记录",
   footer: `MouseMatch ${VERSION}。个人制作，与 Apple 和 Microsoft 无关`,
   other: "MyLight，Windows 电脑灯光软件",
+  tip: { title: "请我喝杯咖啡", note: "金额随意，不赞助也可以免费使用全部功能", evm: "以太坊、Arbitrum、Polygon", solana: "Solana", tron: "波场 TRON (USDT)", copy: "复制地址", copied: "已复制" },
   maker: "制作 EKLAB",
 };
 

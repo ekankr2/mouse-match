@@ -3,7 +3,7 @@ import { Image } from "astro:assets";
 import shotKo from "../assets/app-ko.png";
 import shotEn from "../assets/app-en.png";
 import shotZh from "../assets/app-zh.png";
-import { BASE, DOWNLOAD, HOST, LANGS, REPO, sentences, SITE, SIZE, VERSION, type ko } from "../text";
+import { BASE, DOWNLOAD, HOST, LANGS, REPO, sentences, SITE, SIZE, WALLETS, VERSION, type ko } from "../text";
 
 const { t } = Astro.props as { t: typeof ko };
 const shot = t.lang === "ko" ? shotKo : t.lang === "en" ? shotEn : shotZh;
@@ -126,6 +126,11 @@ const ld = {
     <footer>
       <a class="get" href={DOWNLOAD}>{t.download}</a>
       <nav><a href={`${REPO}/releases`}>{t.notes}</a><a href={`${REPO}/issues`}>{t.issue}</a><a href={`/software/mylight${t.path}`}>{t.other}</a><a href="https://eklab.kr">{t.maker}</a></nav>
+      <details class="tip" id="tip" data-copy={t.tip.copy} data-copied={t.tip.copied}>
+        <summary>{t.tip.title}</summary>
+        <p>{t.tip.note}</p>
+        {(["evm", "solana", "tron"] as const).map((k) => <div><b>{t.tip[k]}</b><code>{WALLETS[k]}</code><button type="button" value={WALLETS[k]}>{t.tip.copy}</button></div>)}
+      </details>
       <p>{t.footer}</p>
     </footer>
 
@@ -133,6 +138,11 @@ const ld = {
       import { engine } from "../engine";
 
       const $ = <T extends Element>(s: string) => document.querySelector(s) as T;
+      document.querySelectorAll<HTMLButtonElement>("#tip button").forEach((b) => b.addEventListener("click", async () => {
+        await navigator.clipboard.writeText(b.value);
+        const { copy, copied } = $<HTMLElement>("#tip").dataset;
+        document.querySelectorAll("#tip button").forEach((o) => (o.textContent = o === b ? copied! : copy!));
+      }));
       const mac = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints === 0;
 
       if (!mac) {
@@ -306,6 +316,13 @@ const ld = {
   footer .get { margin-top: 0; }
   footer nav { display: flex; flex-wrap: wrap; gap: 10px 28px; margin-top: 44px; }
   footer nav a { text-underline-offset: 5px; }
+  .tip { margin-top: 18px; }
+  .tip summary { width: fit-content; cursor: pointer; list-style: none; text-decoration: underline; text-underline-offset: 5px; }
+  .tip summary::-webkit-details-marker { display: none; }
+  .tip div { display: grid; gap: 4px 20px; justify-items: start; margin-top: 20px; }
+  .tip code { font: inherit; word-break: break-all; user-select: all; -webkit-user-select: all; }
+  .tip button { padding: 8px 16px; border: 2px solid #000; border-radius: 0; background: #fff; color: #000; font: inherit; font-size: 16px; line-height: 1.4; cursor: pointer; }
+  .tip button:hover { background: #000; color: #fff; }
   footer p { margin-top: 18px; color: #555; font-size: 16px; }
 
   @media (min-width: 900px) {
