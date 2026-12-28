@@ -1,10 +1,25 @@
 #!/bin/zsh
-# Run a new build (mousematch) for 30 s and record raw G102 reports for 20 s of it,
-# then compare the travel predicted by the Windows engine with the real cursor travel. Reverts by itself.
+# Feeds 200,000 random mouse reports to the app's math and compares with sums recorded from the first version,
+# whose output was identical to the original C++ engine.
 cd "$(dirname "$0")"
-D=$(mktemp)
-./mousematch --test 30 &
-sleep 1.5
-DBG=1 ./measure 20 $D | awk '/^d=/{if(++n>12)next}1'
-./mousematch --replay < $D | awk '{s+=($1<0?-$1:$1)+($2<0?-$2:$2)} END{print "Travel predicted by the Windows engine:", s, "pt"}'
-wait
+IN=$(mktemp)
+python3 -I -c '
+import random
+random.seed(7)
+for i in range(200000):
+    s = random.choice([1, 2, 4, 10, 40, 127, 900])
+    print(random.randint(-s, s), random.randint(-s, s))' > $IN
+fail=0
+check() {
+  got=$(build/MouseMatch.app/Contents/MacOS/MouseMatch --replay $1 1 $2 < $IN | shasum | cut -c1-12)
+  [ $got = $3 ] && echo "ok   speed $1, scale $2%" || { echo "FAIL speed $1, scale $2%"; fail=1 }
+}
+check 10 125 f453a55c93fa
+check 6 100 91b37855dffb
+check 14 150 4af09fbeb563
+check 20 200 9f131df5b994
+check 1 175 bb5796354297
+check 10 225 65d3a451328b
+# With pointer precision off and speed 10, one count is one pixel
+build/MouseMatch.app/Contents/MacOS/MouseMatch --replay 10 0 100 < $IN | cmp -s - $IN && echo "ok   precision off" || { echo "FAIL precision off"; fail=1 }
+exit $fail

@@ -1,61 +1,38 @@
-# mouse-match
+# MouseMatch
 
-Get Windows mouse sensitivity on a Mac.
+Your Mac mouse, moving exactly like it does on Windows.
 
-A background program that makes a Logitech G102 on macOS feel the same as it does on Windows.
-It runs the Windows 11 "Enhance pointer precision" cursor math on every mouse report and moves the cursor accordingly.
+macOS and Windows turn the same hand movement into different cursor movement. MouseMatch runs the Windows math on every report your mouse sends, so the cursor goes where it would go on Windows. Pick the values you use there: pointer speed, *Enhance pointer precision*, and display scale.
 
-Works alongside Logitech G HUB. Keep G HUB running and set DPI and polling rate there as usual; mouse-match only replaces the macOS cursor acceleration.
+- **Any mouse.** USB or Bluetooth, any DPI, any polling rate. Set the same DPI and polling rate as on Windows, for example in G HUB, which can stay open.
+- **The trackpad stays as it is.**
+- Lives in the menu bar. macOS 13 or later, Apple silicon and Intel. English, Korean, Chinese.
 
-## Settings
+## Permissions
 
-Constants at the top of `mousematch.swift`.
+macOS asks for two: **Accessibility** to move the cursor, **Input Monitoring** to read mouse movement. MouseMatch asks the system for movement only and never receives a key press. It has no network code.
 
-- `pointerSpeed = 10`: Windows pointer speed 10/20
-- `displayDpi = 120`: Windows display scaling of 125% (100% = 96, 150% = 144)
-- `vendorID`, `productID`: the G102. For another mouse, look up its IDs with `hidutil list` and replace them
-- Use the same mouse DPI and polling rate on both OSes (tested at 1000 DPI / 1000 Hz)
-
-## Build and run
+## Build
 
 ```sh
-swiftc -O mousematch.swift -o mousematch
-swiftc -O measure.swift -o measure
-swiftc -O stutter.swift -o stutter
-./mousematch --test 20   # active for 20 seconds, then reverts
+./build.sh   # needs only the Xcode command line tools
+./test.sh
 ```
 
-To keep it running, register it as a LaunchAgent (`~/Library/LaunchAgents/kr.eklab.mousematch.plist`, RunAtLoad).
-It needs the Accessibility and Input Monitoring permissions. After a rebuild, both permissions have to be removed and added again.
+## How it works
 
-```sh
-launchctl kickstart gui/$(id -u)/kr.eklab.mousematch      # start
-launchctl kill SIGTERM gui/$(id -u)/kr.eklab.mousematch   # stop (back to the default macOS feel)
-./verify.sh   # while running: compare real cursor travel with the engine's prediction
-```
+- The Windows math works per report, on raw counts. That is why any DPI and polling rate matches: the same report gives the same result on both systems.
+- Movement is read from raw HID reports instead of mouse events. About 20% of event deltas disagree with the reports, and 7% are two reports merged into one, which changes the result.
+- macOS acceleration is turned off with `HIDMouseAcceleration = -65536` (1 count = 1 point) and put back when the app quits.
+- Changing the position in an event only tells programs where the cursor is. The cursor itself has to be placed with `CGWarpMouseCursorPosition`.
+- Windows moves the cursor in physical pixels, macOS in points. The app converts using the main display.
+- Loading the Windows curve into macOS itself would be neater, but macOS accepts custom curves only from its own programs (checked on macOS 27).
 
-## Why it works this way
+## What was checked
 
-- macOS acceleration is turned off with `HIDMouseAcceleration = -65536`, which gives 1 count = 1 pt (measured: 1.000). `HIDPointerAcceleration` has no effect on mice, and the "Pointer acceleration" switch in System Settings is a different mode whose ratio drifts between 0.33 and 0.92 depending on speed.
-- Input comes from raw HID reports, not CGEvent deltas. About 20% of event deltas disagree with the reports, and 7% are two reports merged into one. The Windows math works per report, so merging changes the result.
-- Changing only `event.location` leaves the on-screen cursor moving separately by the raw amount. So every event also moves the real cursor with `CGWarpMouseCursorPosition`.
-- While the mouse is moving, the position the system writes into the event is ignored. Events computed before the warp are still in the queue, so 30% of those positions are off. The real cursor position is read again only when movement resumes after a 0.1 s pause.
-- The LaunchAgent plist must have `ProcessType = Interactive`. Without it the process runs at priority 20 (utility) and the cursor stutters when other apps are busy. With it, the priority is 31.
-- The trackpad is left alone by converting events only when the G102 has reported within the last 0.1 s.
-
-## Open issue: occasional stutter
-
-- Symptom: the G102 keeps reporting at 1000 Hz, but WindowServer produces no cursor event for 17–23 ms. It happens about once per 5 seconds of movement (4 times in 20 minutes of monitoring). Delivery delay was 0 ms and the event tap was never disabled, so slow computation in mousematch is not the cause.
-- With the program off, there were 0 occurrences in 23 seconds of movement. The leading theory is that the warp call on every event keeps WindowServer busy, but this is not confirmed.
-- The method can be switched through `EnvironmentVariables` in the plist, with no rebuild: `MM_NOASSOC=1` skips `CGAssociateMouseAndMouseCursorPosition` after a warp (in use now), and `MM_WARPHZ=250` caps the warp rate (not in use, next candidate).
-- To measure: leave `./stutter [seconds]` running for a long time during normal use and compare the number of "event gap" lines relative to time spent moving. `ab.sh` and `abc.sh` are for short comparisons.
-
-## Verification
-
-- Engine: output matches the original C++ engine on 200,000 random reports.
-- Running in the background: real cursor travel 52,087 pt vs. 52,128 pt predicted by the engine (0.1%).
-- Never compared directly against a real Windows machine. Dragging and games are untested.
+- The math gives the same output as the original C++ engine on 200,000 random reports, at six different settings (`test.sh`).
+- Never compared side by side with a real Windows PC. Games are untested.
 
 ## Credits
 
-The cursor math is a Swift port of the engine in [junaga/windows-pointer-linux](https://github.com/junaga/windows-pointer-linux) (BSD-3-Clause). The full license is in `LICENSE-windows-pointer-linux`.
+The *Enhance pointer precision* math is a Swift port of the engine in [junaga/windows-pointer-linux](https://github.com/junaga/windows-pointer-linux) (BSD-3-Clause, see `LICENSE-windows-pointer-linux`).
