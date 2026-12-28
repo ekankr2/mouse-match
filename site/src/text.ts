@@ -3,7 +3,7 @@ export const BASE = "/software/mouse-match";
 export const SITE = HOST + BASE;
 export const REPO = "https://github.com/ekankr2/mouse-match";
 export const DOWNLOAD = `${REPO}/releases/latest/download/MouseMatch.zip`;
-export const SIZE = "234KB";
+export const SIZE = "230KB";
 export const VERSION = "1.0.0";
 
 export const ko = {
