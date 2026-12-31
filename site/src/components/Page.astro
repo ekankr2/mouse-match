@@ -3,6 +3,7 @@ import { Image } from "astro:assets";
 import shotKo from "../assets/app-ko.png";
 import shotEn from "../assets/app-en.png";
 import shotZh from "../assets/app-zh.png";
+import kakaoLogo from "../assets/kakaopay.webp";
 import kakaoQr from "../assets/kakaopay-qr.svg";
 import { BASE, DOWNLOAD, HOST, KAKAOPAY, LANGS, REPO, sentences, SITE, SIZE, WALLETS, VERSION, type ko } from "../text";
 
@@ -142,7 +143,7 @@ const logo = (name: string) => logos[`../coins/${name}.svg`].default.src;
       <p>{t.tip.note}</p>
       {t.lang === "ko" && (
         <div class="coin kakao">
-          <b>카카오페이</b>
+          <b class="logos"><span><img src={kakaoLogo.src} alt="" width="65" height="26" loading="lazy" />카카오페이</span></b>
           <a href={KAKAOPAY}>카카오페이로 보내기</a>
           <div class="qr"><img src={kakaoQr.src} alt="카카오페이 후원 QR 코드" width="148" height="148" loading="lazy" /><span>휴대폰 카메라로 찍어 주세요</span></div>
         </div>
