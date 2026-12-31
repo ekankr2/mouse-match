@@ -3,7 +3,8 @@ import { Image } from "astro:assets";
 import shotKo from "../assets/app-ko.png";
 import shotEn from "../assets/app-en.png";
 import shotZh from "../assets/app-zh.png";
-import { BASE, DOWNLOAD, HOST, LANGS, REPO, sentences, SITE, SIZE, WALLETS, VERSION, type ko } from "../text";
+import kakaoQr from "../assets/kakaopay-qr.svg";
+import { BASE, DOWNLOAD, HOST, KAKAOPAY, LANGS, REPO, sentences, SITE, SIZE, WALLETS, VERSION, type ko } from "../text";
 
 const { t } = Astro.props as { t: typeof ko };
 const shot = t.lang === "ko" ? shotKo : t.lang === "en" ? shotEn : shotZh;
@@ -139,6 +140,13 @@ const logo = (name: string) => logos[`../coins/${name}.svg`].default.src;
         <button type="button" id="tip-close" aria-label={t.tip.close}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3L17 17M17 3L3 17" stroke="currentColor" stroke-width="2.5" /></svg></button>
       </div>
       <p>{t.tip.note}</p>
+      {t.lang === "ko" && (
+        <div class="coin kakao">
+          <b>카카오페이</b>
+          <a href={KAKAOPAY}>카카오페이로 보내기</a>
+          <div class="qr"><img src={kakaoQr.src} alt="카카오페이 후원 QR 코드" width="148" height="148" loading="lazy" /><span>휴대폰 카메라로 찍어 주세요</span></div>
+        </div>
+      )}
       {WALLETS.map((w) => (
         <div class="coin">
           <b class="logos">{w.networks.map((n) => <span><img src={logo(n)} alt="" width="26" height="26" loading="lazy" />{t.tip[n]}</span>)}</b>
@@ -359,8 +367,16 @@ const logo = (name: string) => logos[`../coins/${name}.svg`].default.src;
   .logos { display: flex; flex-wrap: wrap; gap: 4px 16px; }
   .logos span { display: inline-flex; align-items: center; gap: 6px; }
   .coin code { font: inherit; font-size: 17px; word-break: break-all; user-select: all; -webkit-user-select: all; }
-  .coin button { margin-top: 4px; padding: 8px 16px; border: 2px solid #000; border-radius: 0; background: #fff; color: #000; font: inherit; font-size: 16px; line-height: 1.4; cursor: pointer; }
+  .coin button, .kakao a { margin-top: 4px; padding: 8px 16px; border: 2px solid #000; border-radius: 0; background: #fff; color: #000; font: inherit; font-size: 16px; line-height: 1.4; cursor: pointer; }
   .coin button:hover { background: #000; color: #fff; }
+  .kakao a { border-color: #fee500; background: #fee500; text-decoration: none; }
+  .qr { display: none; align-items: center; gap: 12px; }
+  .qr img { margin-left: -9px; }
+  /* 카카오페이 링크는 PC에서 안 열린다 */
+  @media (hover: hover) and (pointer: fine) {
+    .kakao a { display: none; }
+    .qr { display: flex; }
+  }
   footer p { margin-top: 18px; color: #555; font-size: 16px; }
 
   @media (min-width: 900px) {

@@ -6,7 +6,8 @@ export const DOWNLOAD = `${REPO}/releases/latest/download/MouseMatch.zip`;
 export const SIZE = "230KB";
 export const VERSION = "1.0.0";
 
-/** 후원 주소. 고치면 두 저장소(mylight, mouse-match)를 같이 고친다. */
+/** 후원 주소. 고치면 세 저장소(mylight, mouse-match, gongsihub)를 같이 고친다. 카카오 링크를 바꾸면 assets/kakaopay-qr.svg도 다시 만든다. */
+export const KAKAOPAY = "https://qr.kakaopay.com/FZR5wVU4h";
 export const WALLETS = [
   { address: "0x6295DEba7D255513Fa28f8F0dd350E600F55c3C0", networks: ["ethereum", "arbitrum", "polygon"], usdc: true },
   { address: "TRzno2fYr7N6p4DB548FcPPiA15gwrh4RN", networks: ["tron"], usdc: false },
