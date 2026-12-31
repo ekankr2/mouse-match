@@ -9,4 +9,4 @@
 - **감도가 바뀌는 시험은 유저에게 먼저 묻는다**(2026-12-28, 말없이 돌렸다가 지적받음).
 - 페이지 = `site/`(Astro, bun) → `eklab.kr/software/mouse-match/`. 배포는 `cd site && bun run deploy`(자동 아님). 파일 크기·버전은 `site/src/text.ts`. 체험판 계산(`engine.ts`)은 `bun test`로 앱과 대조(먼저 `./build.sh`).
 - 체험판의 "지금 맥"은 흉내가 아니라 방문자 맥의 실제 움직임이다. 애플 곡선을 추측해서 그리지 말 것.
-- 한국어 문구는 ko-tone `lint.py`를 통과시킨다.
+- 한국어 문구는 slop-check-lang `lint.py`를 통과시킨다.
